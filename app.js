@@ -15,7 +15,7 @@ const lanOptions = all('[data-en]').map(el => {
 })
 function setLanguage(locale) {
   page.lang = locale
-  document.title = tr(title, 'Chunchen Tech | Global chip trade and system integration')
+  document.title = tr(title, 'Chunchen Electronics | Global chip trade and system integration')
   for (const {el, attribute, zh} of lanOptions) {
     const val = tr(zh, el.dataset.en)
     if (attribute) el.setAttribute(attribute, val)
@@ -137,7 +137,7 @@ inquiry.onsubmit = event=>{
   }
   const topic=fields.topic.selectedOptions[0].textContent
   const subject=tr('商务咨询 · ','Inquiry · ')+topic+' — '+name
-  const body=[tr('春辰科技，您好！','Hello Chunchen Tech,'),'',topic,message,'',name,reply].join('\r\n')
+  const body=[tr('春辰电子，您好！','Hello Chunchen Electronics,'),'',topic,message,'',name,reply].join('\r\n')
   preview.value=body
   note.innerHTML=noteOriginal
   const url='mailto:'+email+'?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body)
