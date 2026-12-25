@@ -1,191 +1,188 @@
 'use strict'
-const $ = (s, root = document) => root.querySelector(s)
-const all = (s, root = document) => [...root.querySelectorAll(s)]
-const page = document.documentElement
-const eng = () => page.lang === 'en'
-const tr = (zh, en) => eng() ? en : zh
-const menu = $('.menu'), nav = $('nav'), langButton = $('.language'), languages = $('#choices')
-const inquiry = $('#inquiry'), fields = inquiry.elements
-const assistant = $('#assistant'), draft = $('#draft'), ask = $('#ask input')
-const email = $('#email').textContent
-const title = document.title
-const lanOptions = all('[data-en]').map(el => {
-  const attribute = el.matches('option') ? null : el.matches('input,textarea') && !el.readOnly ? 'placeholder' : 'aria-label'
-  return { el, attribute, zh: attribute ? el.getAttribute(attribute) : el.textContent }
-})
-function setLanguage(locale) {
-  page.lang = locale
-  document.title = tr(title, 'Chunchen Electronics | Chip sourcing and system integration in China')
-  for (const {el, attribute, zh} of lanOptions) {
-    const val = tr(zh, el.dataset.en)
-    if (attribute) el.setAttribute(attribute, val)
-    else el.textContent = val
-  }
-  ask.setAttribute('aria-label',ask.placeholder)
-  all('[data-locale]').forEach(el=>el.setAttribute('aria-pressed', String(el.dataset.locale === locale)))
-  all('input,textarea',inquiry).forEach(el=>el.setCustomValidity(''))
-  updateHeader()
+const $=(s,root=document)=>root.querySelector(s)
+const all=(s,root=document)=>[...root.querySelectorAll(s)]
+const html=document.documentElement
+const en=()=>html.lang==='en'
+const tr=(c,e)=>en()?e:c
+const store={
+ read(k,d){try{return window.ccLocal?JSON.parse(parent.ccData[k]??'null')??d:JSON.parse(sessionStorage.getItem('cc:'+k))??d}catch{return d}},
+ write(k,v){try{if(window.ccLocal){parent.ccData[k]=JSON.stringify(v);return true}sessionStorage.setItem('cc:'+k,JSON.stringify(v));return true}catch{return false}}
 }
-function setMenu(on) {
-  menu.setAttribute('aria-expanded', String(on))
-  nav.classList.toggle('open', on)
+const directory=JSON.parse($('#directory').textContent)
+const query=new URLSearchParams(window.offlineQuery??location.search)
+const original=document.title
+const labels=all('[data-label],[data-ph],[data-option]').map(el=>{
+ const k=el.dataset.label?'aria-label':el.dataset.ph?'placeholder':''
+ return [el,k,k?el.getAttribute(k):el.textContent,el.dataset.label||el.dataset.ph||el.dataset.option]
+})
+const reduced=matchMedia('(prefers-reduced-motion:reduce)')
+let paused=store.read('paused',reduced.matches)
+function motion(){
+ html.classList.toggle('paused',paused)
+ $('.motion')?.setAttribute('aria-label',paused?tr('播放动画','Resume motion'):tr('暂停动画','Pause motion'))
+ window.dispatchEvent(new Event('motionchange'))
 }
-function setChoices(on) {
-  langButton.setAttribute('aria-expanded', String(on))
-  languages.hidden = !on
+function language(l){
+ html.lang=l==='en'?'en':'zh-CN'
+ document.title=tr(original,document.body.dataset.en)
+ for(const [el,k,c,e] of labels) k?el.setAttribute(k,tr(c,e)):el.textContent=tr(c,e)
+ motion()
+ window.dispatchEvent(new Event('cc-language'))
 }
-menu.onclick = () => setMenu(!nav.classList.contains('open'))
-langButton.onclick = () => setChoices(languages.hidden)
-all('[data-locale]').forEach(button => button.onclick = () => {
-  setLanguage(button.dataset.locale)
-  setChoices(false)
-  langButton.focus({preventScroll:true})
+language(query.get('lang')||store.read('lang','zh-CN'))
+$('.lang').onclick=()=>{const value=en()?'zh-CN':'en';store.write('lang',value);language(value)}
+const menu=$('.menu')
+function nav(show){menu.setAttribute('aria-expanded',String(show));$('#nav').classList.toggle('open',show)}
+menu.onclick=()=>nav(!$('#nav').classList.contains('open'))
+document.addEventListener('click',e=>{if(!e.target.closest('.menu'))nav(false)})
+document.addEventListener('keydown',e=>{if(e.key==='Escape')nav(false)})
+all('dialog').forEach(d=>{
+ $('.close',d).onclick=()=>d.close()
+ d.onclick=e=>{if(e.target===d){const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close()}}
 })
-document.addEventListener('click', event => {
-  if (!event.target.closest('.locale')) setChoices(false)
-  if (!event.target.closest('.menu')) setMenu(false)
-})
-document.addEventListener('keydown', event=>{
-  if(event.key==='Escape') {
-    if(!languages.hidden) langButton.focus()
-    if(nav.classList.contains('open')) menu.focus()
-    setMenu(false)
-    setChoices(false)
-  }
-})
-document.addEventListener('focusin', e=>{
-  if (!e.target.closest('.locale')) setChoices(false)
-  if (!e.target.closest('header')) setMenu(false)
-})
-const navLinks = all('nav a, .contact-btn')
-const sections = navLinks.map(a=>$(a.hash))
-const floating = $('.float')
-function updateHeader() {
-  const index = sections.findLastIndex(section => section.getBoundingClientRect().top <= innerHeight*.3)
-  navLinks.forEach((link,i)=>{
-    if (i === index) link.setAttribute('aria-current','location')
-    else link.removeAttribute('aria-current')
-  })
-  floating.hidden = scrollY < $('.hero').offsetHeight*.88
+const tools=$('.tools')
+function onscrollpage(){tools.hidden=scrollY<500}
+addEventListener('scroll',onscrollpage,{passive:true});onscrollpage()
+$('#top').onclick=()=>scrollTo(0,0)
+const filterText=s=>s.toLowerCase().replace(/[\s-]/g,'')
+const search=$('#search'),searchInput=$('input',search)
+function searchPage(){
+ const term=filterText(searchInput.value)
+ const list=$('.results')
+ list.replaceChildren()
+ for(const [id,c,e,key] of directory){
+  if(term&&!filterText(c+e+key).includes(term))continue
+  const a=document.createElement('a')
+  a.href=id+'.html';a.textContent=tr(c,e);list.append(a)
+ }
+ if(!list.childElementCount){
+  const a=document.createElement('a');a.href='inquiry.html'
+  a.textContent=tr('未找到匹配的内容，前往 BOM 询价填写料号','No match. Enter your part number in a BOM inquiry.');list.append(a)
+ }
 }
-addEventListener('scroll',updateHeader,{passive:true})
-addEventListener('resize',updateHeader)
-setLanguage('zh-CN')
-
-const stories=all('.story'), scenes=all('.scene'), bars=all('.progress button')
-let active = 0
-function slide(i) {
-  active = (i + stories.length) % stories.length
-  stories.forEach((story,id)=>{
-    story.hidden = active!==id
-    scenes[id].classList.toggle('active', active===id)
-    bars[id].setAttribute('aria-current',String(active===id))
-  })
-  $('.progress b').textContent = String(active+1).padStart(2,'0')
+searchInput.oninput=searchPage
+$('[data-open=search]').onclick=()=>{searchInput.value='';searchPage();search.showModal();searchInput.focus()}
+const assistant=$('#assistant')
+all('.ask').forEach(b=>b.onclick=()=>assistant.showModal())
+function reply(i){all('#answer p').forEach((p,j)=>p.hidden=i!==j)}
+all('[data-answer]').forEach(b=>b.onclick=()=>reply(+b.dataset.answer))
+$('#ask').onsubmit=e=>{
+ e.preventDefault();const input=$('#ask input')
+ const i=[/范围|哪里|境内|地区|where|area/i,/没有|不全|不知|without|unknown/i,/库存|价格|交期|联系|电话|报价|供货|stock|contact|quote|price|lead time/i,/国产|替代|替换|alternativ|replacement/i,/清单|导入|上传|文件|BOM|Excel|csv|upload/i].findIndex(r=>r.test(input.value))
+ reply(i<0?5:i);input.value=''
 }
-$('.prev').onclick=()=>slide(active-1)
-$('.next').onclick=()=>slide(active+1)
-bars.forEach((el,i)=>el.onclick=()=>slide(i))
-$('.hero').addEventListener('keydown',event=>{
-  if(event.key==='ArrowRight'||event.key==='ArrowLeft'){
-    event.preventDefault()
-    slide(active+(event.key==='ArrowRight'?1:-1))
-    if(event.target.closest('.progress')) bars[active].focus()
+if($('.hero')){
+ const stories=all('.story'),dots=all('[data-slide]'),hero=$('.hero')
+ let index=0,start
+ function slide(i){
+  index=(i+3)%3;hero.dataset.current=index
+  stories.forEach((el,j)=>{el.hidden=j!==index;dots[j].setAttribute('aria-current',String(index===j))})
+  $('.slider b').textContent='0'+(index+1)
+ }
+ $('.prev').onclick=()=>slide(index-1);$('.next').onclick=()=>slide(index+1)
+ dots.forEach((b,i)=>b.onclick=()=>slide(i))
+ hero.onkeydown=e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();slide(index+(e.key==='ArrowRight'?1:-1));if(e.target.dataset.slide!=null)dots[index].focus()}}
+ hero.ontouchstart=e=>start=e.touches[0]
+ hero.ontouchend=e=>{if(!start)return;const x=e.changedTouches[0].clientX-start.clientX,y=e.changedTouches[0].clientY-start.clientY;if(Math.abs(x)>50&&Math.abs(x)>Math.abs(y)*1.7)slide(index+(x<0?1:-1));start=null}
+ $('.motion').onclick=()=>{paused=!paused;store.write('paused',paused);motion()}
+ const progress=new IntersectionObserver(entries=>{
+  for(const e of entries)if(e.isIntersecting){
+   e.target.classList.add('in-view')
+   progress.unobserve(e.target)
   }
+ },{rootMargin:'40px'})
+ all('.cards,.process,.articles,.fieldpanel').forEach(el=>progress.observe(el))
+ document.addEventListener('visibilitychange',()=>html.classList.toggle('unfocused',document.hidden))
+}
+all('[data-field]').forEach(btn=>btn.onclick=()=>{
+ const id=btn.dataset.field
+ all('[data-field]').forEach(b=>b.setAttribute('aria-pressed',String(btn===b)))
+ all('[data-panel]').forEach(p=>{p.hidden=p.dataset.panel!==id;p.classList.toggle('show',!p.hidden)})
 })
-let start
-$('.hero').addEventListener('touchstart',e=>start=e.touches.length===1?e.touches[0]:null,{passive:true})
-$('.hero').addEventListener('touchend',e=>{
-  if(!start) return
-  const x=e.changedTouches[0].clientX-start.clientX
-  const y=e.changedTouches[0].clientY-start.clientY
-  if(Math.abs(x)>48 && Math.abs(x)>1.6*Math.abs(y)) slide(active+(x<0?1:-1))
-  start=null
-},{passive:true})
-
-all('dialog').forEach(dialog=>{
-  $('.close',dialog).onclick=()=>dialog.close()
-  dialog.addEventListener('click',e=>{
-    if(e.target!==dialog) return
-    const {top,right,bottom,left}=dialog.getBoundingClientRect()
-    if(e.clientX<left||e.clientX>right||e.clientY<top||e.clientY>bottom)dialog.close()
-  })
+all('[data-spot]').forEach(btn=>btn.onclick=()=>{
+ const p=btn.closest('.fieldpanel'),k=btn.dataset.spot
+ all('[data-spot]',p).forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.spot===k)))
+ all('[data-feature]',p).forEach(f=>f.hidden=f.dataset.feature!==k)
 })
-all('.service').forEach(el=>el.onclick=()=>el.nextElementSibling.showModal())
-all('.request').forEach(el=>el.onclick=()=>{
-  fields.topic.value=el.dataset.id
-  el.closest('dialog').close()
-})
-$('.chat-contact').onclick=()=>assistant.close()
-
-const preview=$('#draft textarea'), note=$('#draft .note')
-const noteOriginal=note.innerHTML
-all('input,textarea',inquiry).forEach(el=>el.oninput=()=>el.setCustomValidity(''))
-inquiry.onsubmit = event=>{
-  event.preventDefault()
-  const name=fields.person.value.trim(), reply=fields.reply.value.trim(), message=fields.message.value.trim()
-  if(!name||!message) {
-    const invalid=name ? fields.message : fields.person
-    invalid.setCustomValidity(tr('请填写有效内容。','Please enter a value.'))
-    invalid.reportValidity()
-    return
+all('.checks input').forEach(el=>el.onchange=()=>$('#done').textContent=all('.checks input:checked').length+' / 4')
+if($('.print'))$('.print').onclick=()=>window.print()
+const loadItems=()=>store.read('items',[]).filter(row=>row[0]||row.slice(2).some(Boolean)||Number(row[1])!==1)
+const items=loadItems()
+const saveItems=()=>store.write('items',items)
+const columns=()=>tr(['型号','数量','品牌','封装','备注'],['Model','Quantity','Brand','Package','Notes'])
+const downloads={
+ bom:()=>[columns()],
+ compare:()=>[tr(['原型号','候选型号','封装','引脚差异','工作条件','接口','样品验证','备注'],['Original','Candidate','Package','Pins','Conditions','Interface','Validation','Notes'])],
+ receive:()=>[tr(['订单号','料号','应收数量','实收数量','批次','包装标识','随货文件','异常记录'],['Order','Model','Expected','Received','Lot','Label','Documents','Issues'])]
+}
+function download(name,content,type='text/plain'){
+ const a=document.createElement('a'),url=URL.createObjectURL(new Blob(['\uFEFF',content],{type:type+';charset=utf-8'}))
+ a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000)
+}
+function csv(data,name){
+ const escape=v=>{let str=String(v);if(/^\s*[=+@-]/.test(str))str="'"+str;return '"'+str.replaceAll('"','""')+'"'}
+ download('Chunchen-'+name+'.csv',data.map(r=>r.map(escape).join(',')).join('\r\n')+'\r\n','text/csv')
+}
+all('[data-download]').forEach(b=>b.onclick=()=>csv(downloads[b.dataset.download](),b.dataset.download))
+if($('.basket')){
+ const basket=$('.basket')
+ function display(){
+  basket.hidden=!items.length
+  $('b',basket).textContent=tr('已加入 '+items.length+' 项','List · '+items.length)
+  all('[data-add]').forEach(b=>{const selected=items.some(r=>r[0]===b.dataset.add);b.disabled=selected
+   if(selected){b.textContent=tr('已加入','Added')}
+   else if(b.disabled===false&&!b.querySelector('svg'))b.textContent=tr('加入询价','Add to inquiry')})
+ }
+ function add(model){
+  if(!model||items.some(r=>r[0]===model))return
+  if(items.length>=500){alert(tr('清单最多 500 行','Maximum 500 rows'));return}
+  items.push([model,1,'','',''])
+  if(!saveItems()){items.pop();alert(tr('当前浏览器无法保存清单，请到询价页手动填写。','Browser storage unavailable. Enter parts on the inquiry page.'))}
+  display()
+ }
+ all('[data-add]').forEach(b=>b.onclick=()=>add(b.dataset.add))
+ if($('#filter')){
+  const input=$('#filter');input.maxLength=120
+  let group='all'
+  function filter(){
+   const q=filterText(input.value)
+   all('[data-group]').forEach(r=>r.hidden=(group!=='all'&&r.dataset.group!==group)||!filterText(r.dataset.key).includes(q))
+   $('#noresult').hidden=!!$('.catalog article:not([hidden])')
+   $('[data-custom]').disabled=!q||items.some(r=>r[0]===input.value.trim())
   }
-  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(reply) && !(/^[+\d()\s.\-]+$/.test(reply)&&/^\d{6,18}$/.test(reply.replace(/\D/g,'')))) {
-    fields.reply.setCustomValidity(tr('请填写有效的电话或邮箱。','Please enter a valid phone or email address.'))
-    fields.reply.reportValidity()
-    return
-  }
-  const topic=fields.topic.selectedOptions[0].textContent
+  all('[data-cat]').forEach(b=>b.onclick=()=>{group=b.dataset.cat;all('[data-cat]').forEach(k=>k.setAttribute('aria-pressed',String(k===b)));filter()})
+  input.oninput=filter
+  $('[data-custom]').onclick=()=>{add(input.value.trim());filter()}
+ }
+ addEventListener('cc-language',display);addEventListener('pageshow',()=>{items.splice(0,items.length,...loadItems());display()});display()
+}
+if($('#lead')){
+ const lead=$('#lead'),f=lead.elements,draft=$('#draft'),message=$('#draft textarea'),note=$('#draft .notice')
+ if(/^[0-5]$/.test(query.get('topic')))f.topic.value=query.get('topic')
+ lead.onsubmit=e=>{
+  e.preventDefault()
+  const error=$('.error',lead);error.textContent=''
+  const name=f.person.value.trim(),contact=f.reply.value.trim(),detail=f.message.value.trim()
+  if(!name||(!$('#drop')&&!detail)){error.textContent=tr('请填写称呼和需求描述。','Enter a name and requirements.');return}
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact)&&!(/^[+\d()\s.-]+$/.test(contact)&&/^\d{6,18}$/.test(contact.replace(/\D/g,'')))){error.textContent=tr('请填写有效电话或邮箱。','Enter a valid phone or email.');return}
+  const list=$('#drop')?window.readBOM():[]
+  if(!list||($('#drop')&&!list.length)){error.textContent=tr('请检查询价清单中的型号和数量。','Check models and quantities in the list.');if($('#drop'))$('.items input')?.focus();return}
+  const topic=f.topic.selectedOptions[0].textContent
+  const parts=[tr('春辰电子，您好！','Hello Chunchen Electronics,'),topic,detail,
+    f.city.value&&tr('收货城市　','Delivery city  ')+f.city.value,f.date.value&&tr('期望到货时间　','Target date  ')+f.date.value,
+    list.length&&[columns(),...list].map(r=>r.join(' | ')).join('\r\n'),name,contact]
+  const body=parts.filter(Boolean).join('\r\n\r\n')
   const subject=tr('商务咨询 · ','Inquiry · ')+topic+' — '+name
-  const body=[tr('春辰电子，您好！','Hello Chunchen Electronics,'),'',topic,message,'',name,reply].join('\r\n')
-  preview.value=body
-  note.innerHTML=noteOriginal
-  const url='mailto:'+email+'?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body)
-  $('#mailto').href=url
-  if(url.length>1900) note.textContent=tr('邮件较长，建议复制全文到邮箱后再发送。','For long messages, copy the full text into your mail app before sending.')
+  const base='mailto:bd@chunchen-tech.com?subject='+encodeURIComponent(subject)
+  const url=base+'&body='+encodeURIComponent(body),long=url.length>1900
+  message.value=body
+  $('#mailto').href=long?base:url
+  note.textContent=long?tr('邮件内容较长，打开邮箱前请复制全文或下载文本，并手动粘贴或添加附件。','Copy the text or download it before opening your mail app. Paste or attach it manually.'):tr('尚未发送，请在您的邮箱确认发送。','Not sent. Confirm sending in your mail app.')
   draft.showModal()
+ }
+ $('#save').onclick=()=>download('Chunchen-inquiry.txt',message.value)
+ $('#copy').onclick=async()=>{
+  try{await navigator.clipboard.writeText(message.value);note.textContent=tr('内容已复制，请粘贴到邮件中发送。','Copied. Paste the inquiry into your email.')}
+  catch{message.focus();message.select();note.textContent=tr('已选中全文，请手动复制。','Text selected. Copy it manually.')}
+ }
 }
-$('#copy').onclick=async()=>{
-  let copied=false
-  try{await navigator.clipboard.writeText(preview.value);copied=true}
-  catch{
-    preview.focus();preview.select()
-    try{copied=document.execCommand('copy')}catch{}
-  }
-  note.textContent=copied?tr('询价内容已复制，请粘贴到邮箱并发送。','Copied. Paste the inquiry into your email and send.'):tr('已选中全文，请手动复制。','Text selected. Copy it manually.')
-}
-
-const answers=[
- [/联系|电话|邮箱|地址|工作时间|contact|phone|email|office|hours/i, '商务热线 023-8888-8888，邮箱 '+email+'。我们在重庆，工作时间为周一至周五 09:00–18:00。','In Chongqing, call +86 23 8888 8888 or email '+email+'. Office hours are 09:00–18:00 (UTC+8), Monday to Friday.'],
- [/报价|询价|价格|费用|多少钱|quote|cost|pric/i,'请准备型号、数量、期望交期和交付地点。如有物料清单，可在邮件中附上。点击下方“联系商务团队”生成询价邮件。','Please include part numbers, quantities, target dates and destination. You can attach your BOM in your mail app. Select “Contact our team” to prepare an inquiry.'],
- [/服务范围|业务范围|哪些地区|哪些地方|哪里配送|配送范围|覆盖范围|service area|where do you|coverage/i,'春辰电子服务中国境内的企业。请提供收货城市、器件型号和需求数量，方便商务团队核实交期。','We serve businesses within China. Please provide your delivery city, part numbers and quantities so our team can check lead times.'],
- [/仓储|配送|物流|运输|到货|合规|认证|shipping|delivery|freight|logistics|warehouse/i,'我们按批次备货，核对数量和出库单据，安排中国境内配送并跟踪签收。请提供收货城市和期望到货时间。','We prepare each batch, check dispatch documents and track deliveries within China. Please provide your delivery city and target date.'],
- [/集成|整机|BOM|integration|system/i,'可从整机需求或 BOM 清单开始，协助方案设计、器件选配、验证和统一供货，跟踪各批次的质量。','We use your equipment requirements or bill of materials to select parts, validate the design, consolidate deliveries and track quality by batch.'],
- [/国产|替代|chinese-made|alternatives/i,'我们可为国产芯片安排现货调配、提前备货和分批供货。评估替代方案时，请提供原型号、关键参数和应用要求。','We can arrange stock and scheduled deliveries of Chinese-made chips. To assess alternatives, please share the original part number, key specifications and application requirements.'],
- [/品类|型号|货源|现货|备货|库存|渠道|能供|components|stock|sources|available/i,'我们从中国境内的原厂、授权代理商和现货供应商采购主控、存储、功率、模拟及射频芯片。请提供型号与数量，由商务团队确认库存。','We source controllers, memory, power, analog and RF chips from suppliers within China. Please share your part numbers and quantities so we can check stock.'],
- [/采购|供货|调配|境内|国内|sourcing|purchase|supply|domestic/i,'我们在中国境内采购和调配芯片。确认型号、数量和交期后，我们会核实库存、匹配货源并安排分批交付。','We source and distribute chips within China. Once you confirm part numbers, quantities and deadlines, we check availability and schedule deliveries.'],
- [/你好|您好|^hi\b|hello/i,'您好！我们在中国境内提供芯片采购、配送与整机配套服务。您想了解哪一项？','Hello! Ask us about chip sourcing, delivery or system integration within China.']
-]
-const historyBox=$('.messages')
-function say(text,question=false){
-  const p=document.createElement('p')
-  p.textContent=text
-  if(question)p.className='question'
-  historyBox.append(p)
-  historyBox.scrollTop=historyBox.scrollHeight
-}
-function respond(q) {
-  q=q.trim()
-  if(!q)return
-  say(q,true)
-  const answer=answers.find(([regex])=>regex.test(q))
-  say(answer?tr(answer[1],answer[2]):tr('春辰电子的服务范围为中国境内。其他问题请点击下方“联系商务团队”咨询。','Our services cover locations within China. For more information, select “Contact our team”.'))
-  ask.value=''
-}
-all('.assistant').forEach(el=>el.onclick=()=>{
-  assistant.showModal()
-  historyBox.scrollTop=historyBox.scrollHeight
-})
-all('.topics button').forEach(el=>el.onclick=()=>respond(el.innerText))
-$('#ask').onsubmit=e=>{e.preventDefault();respond(ask.value)}
-
