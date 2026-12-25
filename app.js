@@ -15,7 +15,7 @@ const lanOptions = all('[data-en]').map(el => {
 })
 function setLanguage(locale) {
   page.lang = locale
-  document.title = tr(title, 'Chunchen Electronics | Global chip trade and system integration')
+  document.title = tr(title, 'Chunchen Electronics | Chip sourcing and system integration in China')
   for (const {el, attribute, zh} of lanOptions) {
     const val = tr(zh, el.dataset.en)
     if (attribute) el.setAttribute(attribute, val)
@@ -158,12 +158,13 @@ $('#copy').onclick=async()=>{
 const answers=[
  [/联系|电话|邮箱|地址|工作时间|contact|phone|email|office|hours/i, '商务热线 023-8888-8888，邮箱 '+email+'。我们在重庆，工作时间为周一至周五 09:00–18:00。','In Chongqing, call +86 23 8888 8888 or email '+email+'. Office hours are 09:00–18:00 (UTC+8), Monday to Friday.'],
  [/报价|询价|价格|费用|多少钱|quote|cost|pric/i,'请准备型号、数量、期望交期和交付地点。如有物料清单，可在邮件中附上。点击下方“联系商务团队”生成询价邮件。','Please include part numbers, quantities, target dates and destination. You can attach your BOM in your mail app. Select “Contact our team” to prepare an inquiry.'],
- [/报关|物流|通关|合规|认证|customs|shipping|freight|logistics/i,'采购前核对进出口和认证要求，再安排报关报检、境内外运输、货期跟踪与单据移交。具体方案取决于器件和目的地。','We check trade and certification requirements, arrange customs and freight, and follow shipment progress. Details depend on the parts and destination.'],
+ [/服务范围|业务范围|哪些地区|哪些地方|哪里配送|配送范围|覆盖范围|service area|where do you|coverage/i,'春辰电子服务中国境内的企业。请提供收货城市、器件型号和需求数量，方便商务团队核实交期。','We serve businesses within China. Please provide your delivery city, part numbers and quantities so our team can check lead times.'],
+ [/仓储|配送|物流|运输|到货|合规|认证|shipping|delivery|freight|logistics|warehouse/i,'我们按批次备货，核对数量和出库单据，安排中国境内配送并跟踪签收。请提供收货城市和期望到货时间。','We prepare each batch, check dispatch documents and track deliveries within China. Please provide your delivery city and target date.'],
  [/集成|整机|BOM|integration|system/i,'可从整机需求或 BOM 清单开始，协助方案设计、器件选配、验证和统一供货，跟踪各批次的质量。','We use your equipment requirements or bill of materials to select parts, validate the design, consolidate deliveries and track quality by batch.'],
- [/国产|替代|国内|domestic|chinese/i,'国产芯片可按需求安排现货调配、期货备货、渠道分销与出口。替代选型需结合原型号、规格及交期评估。','We coordinate domestic stock, forward orders, distribution and exports. Alternatives are evaluated against your specification and deadline.'],
- [/品类|型号|货源|现货|备货|库存|渠道|能供|components|stock|sources|available/i,'覆盖主控、存储、功率、模拟和射频等器件。货源包括海外原厂、授权代理和国内现货渠道。请提供型号与数量，由商务团队确认库存。','We source controllers, memory, power, analog and RF components. Please share your part numbers and quantities with our team to confirm stock.'],
- [/进口|出口|贸易|采购|供货|进出口|trade|import|export|purchase/i,'芯片进出口包括海外采购、出口销售和国内调配。确认型号、数量和交期后，春辰会匹配渠道，安排报关物流和批量交付。','We handle international procurement, export sales and domestic supply. Once parts, volumes and dates are confirmed, we arrange sourcing, customs and delivery.'],
- [/你好|您好|^hi\b|hello/i,'您好，您可以询问货源品类、芯片进出口、总集成或报关物流。','Hello! Ask me about components, chip trade, integration or logistics.']
+ [/国产|替代|chinese-made|alternatives/i,'我们可为国产芯片安排现货调配、提前备货和分批供货。评估替代方案时，请提供原型号、关键参数和应用要求。','We can arrange stock and scheduled deliveries of Chinese-made chips. To assess alternatives, please share the original part number, key specifications and application requirements.'],
+ [/品类|型号|货源|现货|备货|库存|渠道|能供|components|stock|sources|available/i,'我们从中国境内的原厂、授权代理商和现货供应商采购主控、存储、功率、模拟及射频芯片。请提供型号与数量，由商务团队确认库存。','We source controllers, memory, power, analog and RF chips from suppliers within China. Please share your part numbers and quantities so we can check stock.'],
+ [/采购|供货|调配|境内|国内|sourcing|purchase|supply|domestic/i,'我们在中国境内采购和调配芯片。确认型号、数量和交期后，我们会核实库存、匹配货源并安排分批交付。','We source and distribute chips within China. Once you confirm part numbers, quantities and deadlines, we check availability and schedule deliveries.'],
+ [/你好|您好|^hi\b|hello/i,'您好！我们在中国境内提供芯片采购、配送与整机配套服务。您想了解哪一项？','Hello! Ask us about chip sourcing, delivery or system integration within China.']
 ]
 const historyBox=$('.messages')
 function say(text,question=false){
@@ -178,7 +179,7 @@ function respond(q) {
   if(!q)return
   say(q,true)
   const answer=answers.find(([regex])=>regex.test(q))
-  say(answer?tr(answer[1],answer[2]):tr('暂时没有这个问题的答案。请点击下方“联系商务团队”，将问题发给商务人员。','I don’t have that information. Select “Contact our team” to prepare an email with your question.'))
+  say(answer?tr(answer[1],answer[2]):tr('春辰电子的服务范围为中国境内。其他问题请点击下方“联系商务团队”咨询。','Our services cover locations within China. For more information, select “Contact our team”.'))
   ask.value=''
 }
 all('.assistant').forEach(el=>el.onclick=()=>{

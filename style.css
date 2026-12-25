@@ -94,7 +94,7 @@ h3{font-size:clamp(1.35rem,1.57vw,1.94rem);line-height:1.45;font-weight:600}
 .service{width:100%;display:flex;align-items:flex-end;aspect-ratio:.82;overflow:hidden;position:relative;isolation:isolate;background:#11274b;color:white;border-radius:13px;text-align:left}
 .photo,.service:after{position:absolute;inset:0;z-index:-1}
 .photo{background:url('assets/industry.webp');background-size:202% 202%;transition:transform .6s}
-.q0{background-position:.3% .3%}.q1{background-position:99.7% .3%}.q2{background-position:.3% 99.7%}.q3{background-position:99.7% 99.7%}
+.q0{background:url('assets/board.webp') 86% center/cover no-repeat}.q1{background-position:99.7% .3%}.q2{background-position:.3% 99.7%}.q3{background-position:99.7% 99.7%}
 .service .photo{margin-inline:-12%}
 .service:after{content:"";background:linear-gradient(0deg,#021430ed 0%,#041c3c80 24%,#041c3c08 60%)}
 .service-title{width:100%;display:flex;justify-content:space-between;align-items:center;gap:6px;font-weight:600;font-size:clamp(1.15rem,1.5vw,1.9rem);padding:0 8% 9%}
